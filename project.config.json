@@ -1,0 +1,18 @@
+{
+  "packageName": "@xyb-community/lscd-workbench",
+  "title": "小膜宝 LimbalPal · 角膜缘干细胞缺乏症（LSCD）患者与照护者工作台",
+  "repository": "https://github.com/xyb-openharness-dsh-plugins/lscd-workbench",
+  "description": "角膜缘干细胞缺乏症（LSCD）患者与照护者的本机优先工作台：角膜上皮完整性与持续性上皮缺损（PED）随访、裂隙灯结膜化分级与荧光素染色积分（FLS）、干眼泪液分泌与眼表知觉监测、角膜缘干细胞移植（LSCT/CLET/SLET）与羊膜移植全流程记录、眼压与防腐剂用药避坑清单",
+  "slug": "lscd",
+  "layoutMode": "business-first",
+  "businessWidth": 0.65,
+  "targetUsers": "角膜缘干细胞缺乏症（LSCD）成年患者、热/化学烧伤与自身免疫眼表疾病患者、患儿家庭照护者及眼表角膜专科随访医生",
+  "scenario": "眼表烧伤或免疫性眼表破坏后角膜持续性缺损居家日常护理记录、裂隙灯与共聚焦显微镜定期复查追踪、角膜缘干细胞移植与羊膜手术全周期管理及无防腐剂滴眼液用药执行",
+  "coreFlow": [
+    "进入工作台并配置本机病历持久化安全目录",
+    "录入并查看裂隙灯结膜化分级、荧光素染色积分FLS、泪液分泌Schirmer、眼压IOP等眼表关键指标与自觉症状",
+    "记录共聚焦显微镜IVCM、印迹细胞学IC检查、角膜缘干细胞移植（LSCT/CLET/SLET）手术事件与用药记录",
+    "检索匹配LSCD临床试验并导出复诊沟通摘要"
+  ],
+  "completion": "完成眼表结膜化与染色积分监测、自觉症状与眼压记录、干细胞移植手术阶段管理、临床试验精准匹配及复诊报告一键生成，全量持久化于本机SQLite"
+}

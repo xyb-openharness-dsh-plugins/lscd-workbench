@@ -1,0 +1,5 @@
+- insert:
+    - id: lscd-main
+      name: "@xyb-community/lscd-workbench"
+      config:
+        root: !!js dshHomePath('lscd')
