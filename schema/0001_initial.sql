@@ -8,10 +8,10 @@
  *
  * 角膜缘干细胞缺乏症数据层红线：
  *   A. 无判读列：全库不设 diagnosis / risk_level / severity_score / stage / 线序 / 疗效 类列；
- *      "缺损持续第 N 天"、"术后随访第 N 周"、"移植物存活时间"等派生值读时计算（读模型 / 前端），不落库。
- *   B. 眼表急性损伤与上皮剥脱/血管翳进展是第一实体：lscd_events 一行=一次角膜刺激急性期、持续缺损或裂隙灯检查事件；
- *      状态卡指标由本表与化验表派生。
- *   C. 检查可比组 = method + org：lab_results 不做跨组合并，分类不进趋势（category 只作分组展示键）。
+ *      "上皮缺损持续天数"、"术后第 N 天"、"移植后第 N 周"等派生值读时计算（读模型 / 前端），不落库。
+ *   B. 眼表损伤与干细胞移植是第一实体：lscd_events 一行=一次急性损伤、结膜化进展或上皮剥脱事件；
+ *      transplant_events 一行=一次角膜缘干细胞移植（SLET/CLET/KLAL/CLAU）或羊膜移植（AMT）阶段里程碑。
+ *   C. 化验与检查可比组 = eye + method + org：lab_results 不做跨眼/跨组合并，分类不进趋势（category 只作分组展示键）。
  *
  * 迁移只增不改：本文件冻结后（sha256 见 freeze-contract.md），
  * 要加结构只能新增 0002_*.sql，改这里会被 check 拦下。
@@ -47,7 +47,7 @@ CREATE TABLE section_titles (
 
 /* ---------- 指标（3） ---------- */
 
-/* 指标目录：分类只作分组展示键，不进趋势（epithelial_stain / conj_neovasc / ocular_physiology / micro_cell） */
+/* 指标目录：分类只作分组展示键，不进趋势（corneal_epithelium / conjunctival_neovascular / ocular_physiology / microenvironment_cellular） */
 CREATE TABLE metric_defs (
   key         TEXT PRIMARY KEY,
   title       TEXT,
@@ -57,7 +57,7 @@ CREATE TABLE metric_defs (
   ord         INTEGER
 );
 
-/* 化验与检查结果：可比组 = method + org；不做跨组合并 */
+/* 化验结果：可比组 = eye + method + org；不做跨组合并 */
 CREATE TABLE lab_results (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   profile_key   TEXT NOT NULL,
@@ -66,7 +66,7 @@ CREATE TABLE lab_results (
   value         REAL,
   value_text    TEXT,            -- 文本型结果（如描述），与 value 二选一
   unit          TEXT,
-  method        TEXT,            -- 裂隙灯显微镜 / 荧光素染色 / 共聚焦显微镜IVCM / 非接触眼压计 / 印迹细胞学 …
+  method        TEXT,            -- 裂隙灯检查 / 荧光素染色 / 压平眼压计 / 共聚焦显微镜 / 印迹细胞学 …
   org           TEXT,            -- 机构或「自录」
   report_id     TEXT,            -- 同一报告的多次修订同 ID（最近报告表口径）
   is_private    INTEGER DEFAULT 0,
@@ -92,7 +92,7 @@ CREATE TABLE reports (
   profile_key   TEXT NOT NULL,
   report_key    TEXT,            -- 同一报告历次修订同 key
   title         TEXT NOT NULL,
-  kind          TEXT,            -- 裂隙灯显微镜 / 角膜荧光素染色 / 共聚焦显微镜IVCM / 印迹细胞学 / 眼前节OCT / 其他
+  kind          TEXT,            -- 裂隙灯照相 / 荧光素染色 / 共聚焦显微镜 / 印迹细胞学 / 眼压流水 / 其他
   reported_on   TEXT,
   source_state  TEXT,            -- 原件已登记 / 未取得原件 / 仅题录
   key_finding   TEXT,            -- 关键描述【照录】，不做判读
@@ -164,7 +164,7 @@ CREATE TABLE documents (
   created_on    TEXT
 );
 
-/* 日常用药（无防腐剂人工泪液、自体血清滴眼液、环孢素A滴眼液、糖皮质激素按减量方案照录；剂量写进 schedule_text/note 原文） */
+/* 日常用药（无防腐剂人工泪液、自体血清、环孢素滴眼液、抗炎抗感染用药；剂量频次写进 schedule_text/note 原文） */
 CREATE TABLE meds (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   profile_key   TEXT NOT NULL,
@@ -178,20 +178,17 @@ CREATE TABLE meds (
 
 /* ---------- 病种专属（4） ---------- */
 
-/* 眼表急性发作与持续性上皮缺损/血管翳进展记录（第一实体）：客观事实记录，不作严重度评分 */
+/* 眼表损伤与角膜缘病损事件记录（第一实体）：客观事实记录，不作严重度评分 */
 CREATE TABLE lscd_events (
   id                  INTEGER PRIMARY KEY AUTOINCREMENT,
   profile_key         TEXT NOT NULL,
   start_date          TEXT NOT NULL,
-  end_date            TEXT,            -- NULL = 上皮缺损持续中或随访中
-  eye_side            TEXT,            -- OD 右眼 / OS 左眼 / OU 双眼
-  ped_present         INTEGER,         -- 1=存在持续上皮缺损(PED)，0=上皮完整
-  ped_area_mm2        REAL,            -- 上皮缺损面积 (mm²)
-  neovasc_clock       INTEGER,         -- 角膜新生血管累及钟点数 (0~12)
-  conj_invasion_stage INTEGER,         -- 裂隙灯结膜化分级 (0~4级)
-  symptom_summary     TEXT,            -- 眼红/畏光/流泪/异物感等症状描述【照录】
-  slit_lamp_note      TEXT,            -- 裂隙灯显微镜检查文字【原话照录】
-  trigger_kind        TEXT,            -- 烧伤/化学酸碱/热烧伤/SJS/类天疱疮/隐形眼镜/手术等
+  end_date            TEXT,            -- NULL = 发作持续中或随访中
+  eye                 TEXT,            -- OD 右眼 / OS 左眼 / OU 双眼
+  trigger_type        TEXT,            -- chem_burn / thermal_burn / sjs_ten / ocular_pemphigoid / aniridia / contact_lens / iatrogenic_surgery / other
+  epithelial_defect   INTEGER,         -- 1=持续性上皮缺损，0=未见
+  conjunctival_extent TEXT,            -- 累及范围（象限/钟点位文字描述照录）
+  neovascular_text    TEXT,            -- 新生血管描述照录
   note                TEXT,            -- 经过记录【照录】，界面不生成
   is_private          INTEGER DEFAULT 0,
   ver                 INTEGER DEFAULT 1,
@@ -199,15 +196,14 @@ CREATE TABLE lscd_events (
   created_on          TEXT
 );
 
-/* 眼局部治疗与靶向用药流水：kind = 自体血清 / 无防腐剂人工泪液 / 环孢素A滴眼液 / 绷带镜 / 糖皮质激素滴眼液 */
+/* 眼部用药与局部治疗流水：kind = 局部点眼 / 结膜下注射 / 巩膜镜佩戴 / 免疫抑制 / 自体血清 */
 CREATE TABLE treatment_events (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   profile_key   TEXT NOT NULL,
   event_date    TEXT NOT NULL,
   kind          TEXT NOT NULL,
   drug_name     TEXT NOT NULL,
-  eye_side      TEXT,            -- OD / OS / OU
-  dose_text     TEXT,            -- 给药频次与途径原文照录
+  dose_text     TEXT,            -- 给药剂量与频次原文照录
   note          TEXT,
   is_private    INTEGER DEFAULT 0,
   ver           INTEGER DEFAULT 1,
@@ -215,15 +211,17 @@ CREATE TABLE treatment_events (
   lscd_event_id INTEGER REFERENCES lscd_events(id)
 );
 
-/* 角膜缘干细胞移植与眼表手术阶段管理：流程里程碑备忘，不做治疗建议 */
-CREATE TABLE surgery_events (
+/* 角膜缘干细胞移植与羊膜手术阶段管理：流程里程碑备忘，不做治疗建议 */
+CREATE TABLE transplant_events (
   id                    INTEGER PRIMARY KEY AUTOINCREMENT,
   profile_key           TEXT NOT NULL,
-  milestone_name        TEXT NOT NULL,   -- 术前评估 / 羊膜移植AMT / 自体角膜缘移植CLAU / 异体角膜缘移植KLAL / 简易角膜缘移植SLET / 培养角膜缘移植CLET
+  milestone_name        TEXT NOT NULL,   -- 术前评估 / SLET取材植入 / 术后绷带镜撤除 / 上皮完全覆盖随访 / 排斥监测
   milestone_date        TEXT NOT NULL,
-  eye_side              TEXT,            -- OD / OS / OU
-  donor_type            TEXT,            -- 自体健眼 / 亲属供体 / 尸体角膜缘供体 / 人工载体
-  graft_status_text     TEXT,            -- 移植物贴合与上皮爬移情况原文照录
+  procedure_name        TEXT,            -- SLET / CLET / KLAL / CLAU / AMT
+  eye                   TEXT,            -- 受眼（OD / OS）
+  donor_eye             TEXT,            -- 供眼（自体健眼 / 亲属供眼 / 供体角膜缘组织）
+  amniotic_membrane     TEXT,            -- 羊膜覆盖方式（单层嵌体 / 多层嵌入 / 覆盖式）
+  epithelial_days       INTEGER,         -- 上皮长平天数（记录值）
   note                  TEXT,
   is_private            INTEGER DEFAULT 0,
   ver                   INTEGER DEFAULT 1,
@@ -235,7 +233,7 @@ CREATE TABLE surgery_events (
 CREATE TABLE profile_facts (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   profile_key   TEXT NOT NULL,
-  fact_key      TEXT NOT NULL,   -- 烧伤病因 / 裂隙灯检查 / 共聚焦显微镜 / 就诊医院 / 医生行动计划原话 …
+  fact_key      TEXT NOT NULL,   -- 起病诱因 / 裂隙灯检查 / 共聚焦显微镜 / 印迹细胞学 / 就诊医院 / 医生行动计划原话 …
   fact_value    TEXT NOT NULL,
   fact_date     TEXT,
   ver           INTEGER DEFAULT 1,
@@ -276,4 +274,4 @@ CREATE TABLE import_conflicts (
 CREATE INDEX idx_lab_profile_metric ON lab_results(profile_key, metric_key, measured_on);
 CREATE INDEX idx_lscd_profile ON lscd_events(profile_key, start_date);
 CREATE INDEX idx_treat_profile ON treatment_events(profile_key, event_date);
-CREATE INDEX idx_surg_profile ON surgery_events(profile_key, milestone_date);
+CREATE INDEX idx_transplant_profile ON transplant_events(profile_key, milestone_date);

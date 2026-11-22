@@ -13,11 +13,12 @@ test('schema/0001_initial.sql 可在内存库全量建表', () => {
   const db = new DatabaseSync(':memory:')
   db.exec(sql)
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY rowid").all().map(r => r.name)
-  for (const t of ['subjects', 'section_titles', 'metric_defs', 'lab_results', 'metric_group_titles', 'reports', 'hospitals', 'visit_questions', 'mind_notes', 'viewpoints', 'documents', 'meds', 'fhl_events', 'treatment_events', 'hsct_events', 'profile_facts', 'import_batches', 'import_candidates', 'import_conflicts']) {
+  for (const t of ['subjects', 'section_titles', 'metric_defs', 'lab_results', 'metric_group_titles', 'reports', 'hospitals', 'visit_questions', 'mind_notes', 'viewpoints', 'documents', 'meds', 'lscd_events', 'transplant_events', 'treatment_events', 'profile_facts', 'import_batches', 'import_candidates', 'import_conflicts']) {
     assert.ok(tables.includes(t), `缺表 ${t}`)
   }
   assert.ok(!tables.includes('bleed_events'), '不允许残留 bleed_events')
   assert.ok(!tables.includes('flap_events'), '不允许残留 flap_events')
+  assert.ok(!tables.includes('fhl_events'), '不允许残留 fhl_events')
 })
 
 test('判读列断言：全表全列无 diagnosis/risk_level/分期/疗效类命名', () => {
@@ -28,13 +29,13 @@ test('判读列断言：全表全列无 diagnosis/risk_level/分期/疗效类命
   assert.deepEqual(hits, [], `发现判读类列: ${hits.join(',')}`)
 })
 
-test('排查与发作表达：fhl_events.end_date 可空（显式 null，非空串）', () => {
+test('排查与发作表达：lscd_events.end_date 可空（显式 null，非空串）', () => {
   const sql = readFileSync(join(ROOT, 'schema/0001_initial.sql'), 'utf8')
   const db = new DatabaseSync(':memory:')
   db.exec(sql)
   db.exec("INSERT INTO subjects(profile_key,name,is_demo) VALUES ('t','T',1)")
-  db.exec("INSERT INTO fhl_events(profile_key,start_date,end_date) VALUES ('t','2026-01-01',NULL)")
-  const row = db.prepare("SELECT end_date FROM fhl_events WHERE profile_key='t' ORDER BY rowid DESC").get()
+  db.exec("INSERT INTO lscd_events(profile_key,start_date,end_date) VALUES ('t','2026-01-01',NULL)")
+  const row = db.prepare("SELECT end_date FROM lscd_events WHERE profile_key='t' ORDER BY rowid DESC").get()
   assert.equal(row.end_date, null)
 })
 

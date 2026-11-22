@@ -18,12 +18,20 @@ function loadDemoData() {
   throw new Error('demo-data.js 不可读（prototypes 与 public 都缺失）');
 }
 
+export function hasDemoData(db) {
+  try {
+    return db.prepare('SELECT COUNT(*) c FROM subjects').get().c > 0;
+  } catch {
+    return false;
+  }
+}
+
 export function seedDemoData(db, { force = false } = {}) {
   const existing = db.prepare('SELECT COUNT(*) c FROM subjects').get().c;
   if (existing > 0 && !force) return { skipped: true, profiles: existing };
   if (force) {
     for (const t of ['import_conflicts', 'import_candidates', 'import_batches', 'profile_facts',
-      'hsct_events', 'treatment_events', 'fhl_events', 'meds', 'documents', 'viewpoints', 'mind_notes',
+      'surgery_events', 'treatment_events', 'lscd_events', 'meds', 'documents', 'viewpoints', 'mind_notes',
       'visit_questions', 'hospitals', 'reports', 'lab_results', 'metric_group_titles',
       'section_titles', 'subjects', 'metric_defs']) {
       db.prepare(`DELETE FROM ${t}`).run();
@@ -36,7 +44,7 @@ export function seedDemoData(db, { force = false } = {}) {
 
   const subIns = db.prepare('INSERT INTO subjects (profile_key, name, meta, headline, action_plan, dash_keys, created_on, is_demo) VALUES (?,?,?,?,?,?,?,?)');
   const factIns = db.prepare('INSERT INTO profile_facts (profile_key, fact_key, fact_value, fact_date, ver) VALUES (?,?,?,?,?)');
-  const fhlIns = db.prepare('INSERT INTO fhl_events (profile_key, start_date, end_date, note, is_private, ver) VALUES (?,?,?,?,?,1)');
+  const lscdIns = db.prepare('INSERT INTO lscd_events (profile_key, start_date, end_date, note, is_private, ver) VALUES (?,?,?,?,?,1)');
   const labIns = db.prepare('INSERT INTO lab_results (profile_key, metric_key, measured_on, value, unit, method, org, is_private, note, ver) VALUES (?,?,?,?,?,?,?,?,?,1)');
   const treatIns = db.prepare('INSERT INTO treatment_events (profile_key, event_date, kind, drug_name, note, is_private, ver) VALUES (?,?,?,?,?,?,1)');
   const medIns = db.prepare('INSERT INTO meds (profile_key, name, schedule_text, since_on, note, ver) VALUES (?,?,?,?,?,1)');
@@ -55,31 +63,48 @@ export function seedDemoData(db, { force = false } = {}) {
       if (k === '医生行动计划原话') continue;
       factIns.run(p.id, k, v, null, 1);
     }
-    const events = p.bleeds && p.bleeds.length ? p.bleeds : (p.pmtEvents || p.fhlEvents || []);
+    const events = p.bleeds && p.bleeds.length ? p.bleeds : (p.lscdEvents || p.pmtEvents || p.events || []);
     for (const f of events) {
-      fhlIns.run(p.id, f.start || f.date, f.end ?? null, f.finding || f.title || f.note || '', f.private ? 1 : 0);
+      lscdIns.run(p.id, f.start || f.date, f.end ?? null, f.finding || f.title || f.note || '', f.private ? 1 : 0);
     }
-    for (const l of p.labs ?? []) {
-      if (!dbKey[l.metric]) continue;
-      labIns.run(p.id, dbKey[l.metric], l.date ?? null, l.value ?? null, l.unit ?? null, l.method ?? null, l.org ?? null, l.private ? 1 : 0, null);
+    if (Array.isArray(p.labs)) {
+      for (const pt of p.labs) {
+        const dk = dbKey[pt.metric] ?? pt.metric;
+        labIns.run(p.id, dk, pt.date ?? null, pt.value ?? null, pt.unit ?? null, pt.method ?? '裂隙灯显微镜', pt.org ?? '自录', pt.private ? 1 : 0, pt.finding ?? null);
+      }
     }
-    for (const t of p.treatments ?? []) treatIns.run(p.id, t.date, t.kind, t.name || t.drug_name || '', t.note ?? '', t.private ? 1 : 0);
-    for (const m of p.meds ?? []) medIns.run(p.id, m.name, m.schedule || '', m.since ?? null, m.note ?? '');
+    for (const [k, pts] of Object.entries(p.metrics ?? {})) {
+      const dk = dbKey[k] ?? k;
+      for (const pt of pts ?? []) {
+        labIns.run(p.id, dk, pt.date ?? null, pt.value ?? null, pt.unit ?? null, pt.method ?? '裂隙灯显微镜', pt.org ?? '自录', pt.private ? 1 : 0, pt.finding ?? null);
+      }
+    }
+    for (const t of p.treatments ?? []) {
+      treatIns.run(p.id, t.date, t.kind ?? '用药', t.name ?? t.drug_name ?? '滴眼液', t.dose ?? null, t.private ? 1 : 0);
+    }
+    for (const m of p.meds ?? []) {
+      medIns.run(p.id, m.name, m.schedule ?? m.scheduleText ?? null, m.since ?? m.sinceOn ?? null, m.note ?? null);
+    }
     for (const q of p.questions ?? []) {
-      const qText = q.q || q.text || '';
-      qIns.run(p.id, qText, q.addedOn ?? null, q.answered ? D.TODAY : null, q.private ? 1 : 0);
+      const qText = q.text ?? q.question ?? q.q ?? '';
+      const answeredOn = q.answeredOn ?? (q.answered ? (q.answerDate || D.TODAY) : null);
+      qIns.run(p.id, qText, q.added ?? null, answeredOn, q.private ? 1 : 0);
     }
-    for (const h of p.hospitals ?? []) hpIns.run(p.id, h.name, h.dept ?? '', h.contact ?? '', h.ver ?? 1);
-    for (const r of p.reports ?? []) repIns.run(p.id, r.title, r.kind ?? null, r.date ?? null, r.source ?? null, r.finding || null, r.private ? 1 : 0);
-    for (const d of p.docs ?? []) docIns.run(p.id, d.name, d.type ?? null, d.date ?? null, d.state ?? null);
-    for (const x of p.mind?.feel ?? []) mindIns.run(p.id, 'feel', x.d ?? null, x.text, x.author ?? null, x.private ? 1 : 0);
-    for (const x of p.mind?.family ?? []) mindIns.run(p.id, 'family', x.d ?? null, x.text, x.author ?? null, x.private ? 1 : 0);
+    for (const h of p.hospitals ?? []) {
+      hpIns.run(p.id, h.name, h.dept ?? null, h.phone ?? h.contact ?? null, 1);
+    }
+    if ((!p.hospitals || p.hospitals.length === 0) && p.profile?.['就诊医院']) {
+      hpIns.run(p.id, p.profile['就诊医院'], '角膜与眼表病专科', null, 1);
+    }
+    for (const r of p.reports ?? []) {
+      repIns.run(p.id, r.title, r.kind ?? '检查', r.date ?? r.reportedOn ?? null, r.source ?? '原件已登记', r.finding ?? null, r.private ? 1 : 0);
+    }
+    for (const doc of p.docs ?? []) {
+      docIns.run(p.id, doc.name, doc.type ?? '文档', doc.date ?? null, '已登记');
+    }
+    for (const mn of p.mindNotes ?? []) {
+      mindIns.run(p.id, mn.kind ?? 'feel', mn.date ?? null, mn.body ?? '', mn.author ?? '本人', mn.private ? 1 : 0);
+    }
   }
-
-  const n = db.prepare('SELECT COUNT(*) c FROM subjects').get().c;
-  return { skipped: false, profiles: n };
-}
-
-export function hasDemoData(db) {
-  return db.prepare('SELECT COUNT(*) c FROM subjects').get().c > 0;
+  return { skipped: false, profiles: (D.profiles ?? []).length, today: D.TODAY };
 }

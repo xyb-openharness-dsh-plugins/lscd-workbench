@@ -25,24 +25,24 @@ test('mineru：token 保存 → 状态掩码回显（文件来源+路径）', as
   }
 })
 
-test('mineru：导入→本机抽取（FHL 指标 SF/sCD25/IL-6/PLT）→候选核对入库→事实层 + 重复进冲突', async () => {
+test('mineru：导入→本机抽取（LSCD 指标 FLS/PED_SIZE/BCVA/IOP）→候选核对入库→事实层 + 重复进冲突', async () => {
   const dir = mkdtempSync(join(ROOT, '.tmp-mineru2-'))
   try {
     const mod = await import(join(ROOT, 'dsh/workbench.js'))
     const wb = new mod.Workbench({ root: dir, tokenFile: join(dir, 'mineru-token') })
-    const imp = wb.mineruImport({ profileKey: 'demo-a', files: [{ name: '生化检验报告.txt', size: 120 }] })
+    const imp = wb.mineruImport({ profileKey: 'demo-a', files: [{ name: '眼科专科检查报告.txt', size: 120 }] })
     assert.equal(imp.ok, true)
-    const sampleText = '生化检验报告 2026-11-21\n血清铁蛋白 3420 ng/mL\n可溶性CD25 5800 U/mL\n白介素-6 128 pg/mL\n血小板计数 45 10^9/L'
+    const sampleText = '眼表与角膜专科检查报告 2026-11-21\n角膜荧光素染色积分 4 分\n持续性角膜上皮缺损面积 3.5 mm²\n最佳矫正视力 0.3 LogMAR\n非接触眼压 16.5 mmHg'
     const ex = wb.mineruExtractLocal({
-      batchRowId: imp.batchRowId, profileKey: 'demo-a', name: '生化检验报告.txt',
+      batchRowId: imp.batchRowId, profileKey: 'demo-a', name: '眼科专科检查报告.txt',
       dateHint: '2026-11-21', text: sampleText
     })
-    assert.equal(ex.candidates.length, 4, '本机抽取应出 4 条候选（sf/scd25/il6/plt）')
+    assert.equal(ex.candidates.length, 4, '本机抽取应出 4 条候选（fls/ped_size/bcva/iop）')
     const v1 = wb.mineruVerify({ profileKey: 'demo-a', acceptIds: ex.candidates.map((c) => c.candidateId) })
     assert.equal(v1.accepted.length, 4, '四条候选全部入库')
     /* 再抽同一份 → verify 全部进 conflicts（duplicate），事实层不重复 */
     const ex2 = wb.mineruExtractLocal({
-      batchRowId: imp.batchRowId, profileKey: 'demo-a', name: '生化检验报告.txt',
+      batchRowId: imp.batchRowId, profileKey: 'demo-a', name: '眼科专科检查报告.txt',
       dateHint: '2026-11-21', text: sampleText
     })
     const v2 = wb.mineruVerify({ profileKey: 'demo-a', acceptIds: ex2.candidates.map((c) => c.candidateId) })

@@ -57,7 +57,7 @@ export function injectTokens(text, { apiBase = '', version = '', displayVersion 
     .replace(/__BUILD_DATE__/g, buildDate);
 }
 
-const UI_MOUNTS = ['/fhl', '/api/fhl', '/api/fhl/ui', '/fhl/ui', '/tio', '/api/tio', '/api/tio/ui', '/tio/ui'];
+const UI_MOUNTS = ['/lscd', '/api/lscd', '/api/lscd/ui', '/lscd/ui', '/fhl', '/api/fhl', '/api/fhl/ui', '/fhl/ui', '/tio', '/api/tio', '/api/tio/ui', '/tio/ui'];
 const SORTED_UI_MOUNTS = [...UI_MOUNTS].sort((a, b) => b.length - a.length);
 
 function stripMount(pathname) {

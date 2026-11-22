@@ -1,4 +1,4 @@
-/* 小噬宝 PhagoPal · 家族性噬血细胞综合征工作台原型 v0.2
+/* 小膜宝 LimbalPal · 角膜缘干细胞缺乏症工作台原型 v0.2
  * 纯前端交互原型 · 治愈暖纸 Healing Paper 官方母题基线
  * 遵循家族 DSH 原语规范、32 号整页视图、35 号试验匹配、36 号疾病概要契约
  */
@@ -12,24 +12,24 @@
 
   /* 核心指标色彩映射 */
   var METRIC_COLORS = {
-    'SF': '#b03a2e',
-    'sCD25': '#c0392b',
-    'IL-6': '#d97706',
-    'PLT': '#2e7d5b',
-    'Hb': '#1f5f5b',
-    'ANC': '#1f6f8b',
-    'Fib': '#6b5b95',
-    'TG': '#8a5a44'
+    'FLS': '#b03a2e',
+    'PED_SIZE': '#c0392b',
+    'CJ_STAGE': '#d97706',
+    'NV_SECTOR': '#8a5a44',
+    'BCVA': '#1f6f8b',
+    'IOP': '#6b5b95',
+    'BUT': '#2e7d5b',
+    'IVCM_STEM': '#1f5f5b'
   }
 
   var PAGES = [
     ['dash', '速览', 'home'],
-    ['pmt', '骨穿活检', 'search'],
+    ['pmt', '眼表检查', 'search'],
     ['labs', '化验记录', 'chart'],
-    ['treatment', '诱导用药', 'pill'],
+    ['treatment', '移植与用药', 'pill'],
     ['visits', '复诊准备', 'calendar'],
     ['reports', '报告归档', 'folder'],
-    ['mind', '体温发热', 'heart'],
+    ['mind', '眼压与自觉', 'heart'],
     ['records', '档案总览', 'user'],
     ['clinical', '临床研究', 'book']
   ]
@@ -47,25 +47,25 @@
   }
 
   var SUBLABELS = {
-    events: '骨穿活检折叠卡', pathology: '噬血组织病理', imaging: '致病基因报告',
+    events: '眼表损伤折叠卡', pathology: '共聚焦活体检查', imaging: '印迹细胞学报告',
     list: '化验清单', chart: '一图秀趋势',
-    meds: '化疗与环孢素', effects: '不良反应记录',
+    meds: '局部点眼与自体血清', effects: '角膜移植与转归',
     prep: '复诊准备清单', hospitals: '专科医院',
     wall: '原件墙', import: '文档解析导入',
-    feel: '发热体温峰值', life: '中枢症状排查',
+    feel: '眼压监测流水', life: '畏光与自觉症状',
     archive: '档案信息', metrics: '指标字典与卡片', summary: '数据导出与口径',
     facts: '档案事实', search: '试验检索', match: '试验匹配', saved: '我的关注'
   }
 
   var SUBTITLES = {
-    dash: '家族性噬血细胞综合征患儿与患者的高炎症细胞因子风暴监测（铁蛋白/sCD25）、骨穿噬血活检、HLH-2004 方案化疗与 allo-HSCT 移植全流程就诊准备。仅回顾，不解读；解读归医生。',
-    pmt: '骨髓穿刺活检组织细胞吞噬成熟红细胞病理原件与致病基因突变（PRF1/UNC13D等）报告。只客观照录，不推断未发现突变。',
-    labs: '血清铁蛋白、细胞因子（sCD25/IL-6）、血常规多系减少与凝血纤维蛋白原监测。不同方法/机构不合并，单点不连线。',
-    treatment: 'HLH-2004 方案诱导化疗（VP-16/Dex）、环孢素谷浓度监测与靶向药物记录。遵医嘱服药，不推荐化疗方案。',
-    visits: '发热急症预警、随访必查化验与急重症感染防范就诊问题整理。信息整理备忘，不做自测诊断。',
-    reports: '影像、病理、化验与门诊病历归档。原件照片/扫描件管理，原文只照录，不改写、不解释、不下结论。',
-    mind: '每日最高体温走势、发热天数连续打卡与中枢神经系统受累排查。不作预后评分，仅供就诊沟通参考。',
-    records: '档案基本信息、FHL 四组特征指标字典与全量导出预览。三出口同一过滤函数，严格保护私密记录。',
+    dash: '角膜缘干细胞缺乏症患者与照护者的眼表上皮屏障（FLS/PED）、结膜化血管翳监测、SLET/CLET干细胞移植与围术期用药全流程就诊准备。仅回顾，不解读；解读归医生。',
+    pmt: '裂隙灯眼表结膜化与角膜新生血管照相、活体共聚焦显微镜基底细胞密度与印迹细胞学杯状细胞检查。只客观照录，不推断未发现病灶。',
+    labs: '角膜荧光素染色积分（FLS）、持续性上皮缺损面积、视力与眼压、泪膜破裂时间监测。不同方法/机构不合并，单点不连线。',
+    treatment: '单纯角膜缘上皮移植（SLET）、培养角膜缘上皮移植（CLET）、无防腐剂人工泪液与自体血清滴眼记录。遵医嘱用药，不推荐治疗方案。',
+    visits: '角膜上皮缺损感染危象预警、激素性高眼压监测与眼表保护复诊问题整理。信息整理备忘，不做自测诊断。',
+    reports: '眼前节照相、共聚焦显微镜、化验与门诊病历归档。原件照片/扫描件管理，原文只照录，不改写、不解释、不下结论。',
+    mind: '眼压动态流水、畏光流泪刺痛症状连续记录与视力减退心理纾解。不作预后评分，仅供就诊沟通参考。',
+    records: '档案基本信息、LSCD 四组特征指标字典与全量导出预览。三出口同一过滤函数，严格保护私密记录。',
     clinical: '临床研究登记检索、字段符合度分层对照与关注收藏。只对真实字段，不掺匹配百分数，登记状态一律未核实。'
   }
 
@@ -84,7 +84,7 @@
       clinical: 'facts'
     },
     range: 'all',
-    picked: { 'SF': true, 'sCD25': true, 'PLT': false, 'Hb': false, 'ANC': false, 'Fib': false, 'TG': false, 'IL-6': false },
+    picked: { 'FLS': true, 'PED_SIZE': true, 'CJ_STAGE': false, 'NV_SECTOR': false, 'BCVA': false, 'IOP': false, 'BUT': false, 'IVCM_STEM': false },
     showEpisodes: true,
     flipped: {},
     trialPref: 'all',
@@ -680,7 +680,7 @@
   function pageClinical() {
     var cur = subOf('clinical')
     var p = profile()
-    var M = global.FHLTrialMatch
+    var M = global.LSCDTrialMatch || global.FHLTrialMatch
 
     if (cur === 'facts') {
       var rows = [
@@ -880,11 +880,11 @@
   /* 收藏记录持久化（按档案隔离） */
   function loadSaved() {
     try {
-      return JSON.parse(localStorage.getItem('fhl-trial-saved-' + state.profileId) || '[]')
+      return JSON.parse(localStorage.getItem('lscd-trial-saved-' + state.profileId) || '[]')
     } catch (e) { return [] }
   }
   function saveSaved(list) {
-    try { localStorage.setItem('fhl-trial-saved-' + state.profileId, JSON.stringify(list)) } catch (e) { }
+    try { localStorage.setItem('lscd-trial-saved-' + state.profileId, JSON.stringify(list)) } catch (e) { }
   }
 
   /* 设置弹窗 */
@@ -912,10 +912,10 @@
         '<button class="primary" data-action="mineru-token-save">保存 Token</button>' +
         '</div><p class="small-note">状态：未接入（演示环境）</p></div>'
     } else if (cur === '临床数据库') {
-      bodyHtml = '<div><p>试验快照数据源状态（research/tio/）：</p><ul>' +
-        '<li>chinadrugtrials: SUCCESS (201 条)</li>' +
-        '<li>ictrp: SUCCESS (32 条)</li>' +
-        '<li>chictr_online: FAILED (网络超时)</li>' +
+      bodyHtml = '<div><p>试验快照数据源状态（research/lscd/）：</p><ul>' +
+        '<li>ictrp: SUCCESS (94 条)</li>' +
+        '<li>chinadrugtrials: NO_RESULTS</li>' +
+        '<li>chictr_online: FAILED (网络异常)</li>' +
         '</ul></div>'
     }
     $('#dialog-body').innerHTML = tabsHtml + bodyHtml
@@ -956,10 +956,10 @@
     var nameEl = $('#np-name'); var metaEl = $('#np-meta'); var errEl = $('#np-err')
     var name = (nameEl && nameEl.value || '').trim()
     var meta = (metaEl && metaEl.value || '').trim()
-    var base = window.FHL_API_BASE || ''
+    var base = window.LSCD_API_BASE || window.FHL_API_BASE || ''
     if (!name) { if (errEl) { errEl.hidden = false; errEl.textContent = '请填写档案名。' }; return }
     if (!base) { if (errEl) { errEl.hidden = false; errEl.textContent = '原型预览没有本机服务：新建档案需装进 Desktop 后在面板里使用。'; }; return }
-    fetch(base + '/api/tio/subjects', {
+    fetch(base + '/api/lscd/subjects', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ name: name, meta: meta }),
     }).catch(function () {
@@ -980,7 +980,8 @@
       made.id = slug; made.name = name; made.isDemo = false
       if (meta) made.tag = meta
       DATA.profiles.push(made)
-      if (window.FHL_APP) { window.FHL_APP.state.profileId = slug; window.FHL_APP.render() }
+      if (window.LSCD_APP) { window.LSCD_APP.state.profileId = slug; window.LSCD_APP.render() }
+      else if (window.FHL_APP) { window.FHL_APP.state.profileId = slug; window.FHL_APP.render() }
       $('#dialog').close(); toast('已新建并切换到「' + name + '」；演示档案没有被改动')
     }).catch(function (e) { if (errEl) { errEl.hidden = false; errEl.textContent = '新建失败：' + (e.message || e) } })
   }
@@ -1017,8 +1018,7 @@
   function pageFor(key) {
     return {
       dash: pageDash,
-      fhl: pageFhl,
-      fhl: pagePmt,
+      pmt: pagePmt,
       labs: pageLabs,
       treatment: pageTreatment,
       visits: pageVisits,
@@ -1296,7 +1296,7 @@
   global.addEventListener('hashchange', applyHash)
 
   /* 初始化导出与全局绑定 */
-  global.FHL_APP = {
+  global.LSCD_APP = {
     state: state,
     profile: profile,
     DATA: DATA,
@@ -1311,7 +1311,9 @@
     triggerLogOf: triggerLogOf,
     pv: pvState
   }
-  global.FHL_API_BASE = 'http://127.0.0.1:8150'
+  global.FHL_APP = global.LSCD_APP
+  global.LSCD_API_BASE = 'http://127.0.0.1:8150'
+  global.FHL_API_BASE = global.LSCD_API_BASE
 
   /* 路由函数挂 global 供 ROUTES 对象引用 */
   global.pageDash = pageDash
@@ -1381,17 +1383,18 @@ const ROUTES = {
     if (!b || !Array.isArray(b.profiles) || !b.profiles.length || b.TODAY == null) throw new Error('bootstrap 形状不符')
     window.DEMO_DATA.TODAY = b.TODAY
     window.DEMO_DATA.profiles = b.profiles
-    var app = window.FHL_APP
+    var app = window.LSCD_APP || window.FHL_APP
     if (app && app.render) {
       app.state.profileId = b.profiles[0].id
       app.state.page = 'dash'
       app.state.sub = {}
       app.state.range = 'all'
-      app.state.picked = { 'SF': true, 'sCD25': true, 'PLT': false, 'Hb': false, 'ANC': false, 'Fib': false, 'TG': false, 'IL-6': false }
+      app.state.picked = { 'FLS': true, 'PED_SIZE': true, 'CJ_STAGE': false, 'NV_SECTOR': false, 'BCVA': false, 'IOP': false, 'BUT': false, 'IVCM_STEM': false }
       app.state.showEpisodes = true
       app.state.flipped = {}
       app.render()
     }
+    window.LSCD_API_BASE = apiBase
     window.FHL_API_BASE = apiBase
     console.info('[workbench] 已切换到本机数据库数据（' + b.profiles.length + ' 个档案）')
   }).catch(function (e) {

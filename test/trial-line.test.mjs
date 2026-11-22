@@ -14,16 +14,16 @@ function loadTrialMatch() {
   const src = readFileSync(join(ROOT, 'prototypes/v0.2/trial-match.js'), 'utf8');
   const win = {};
   new Function('window', src)(win);
-  return win.FHLTrialMatch || win.TIOTrialMatch;
+  return win.LSCDTrialMatch || win.FHLTrialMatch;
 }
 
 test('trial-match 纯函数三例：相关给分、不相关硬性✕低分、可对照<2 无百分数且签名不收靶点', () => {
   const M = loadTrialMatch();
-  assert.ok(M, 'window.FHLTrialMatch 应导出');
+  assert.ok(M, 'window.LSCDTrialMatch 应导出');
   assert.equal(M.items.length, 2, 'items(facts, prefs) 签名只收 2 参数，不收药物靶点');
 
   // 1) 相关且类型匹配 → 100%，高档
-  const rel = M.items({ title: '依帕伐单抗注射液（Emapalumab）治疗原发性/家族性噬血细胞综合征临床试验', studyType: '介入性' }, { type: 'interventional' });
+  const rel = M.items({ title: '体外培养自体角膜缘上皮细胞移植（Holoclar/CLET）治疗角膜缘干细胞缺乏症多中心临床试验', studyType: '介入性' }, { type: 'interventional' });
   const relScore = M.score(rel);
   assert.equal(relScore.pct, 100);
   assert.equal(relScore.tier, '高');
@@ -35,16 +35,16 @@ test('trial-match 纯函数三例：相关给分、不相关硬性✕低分、�
   assert.ok(irr.some((i) => i.hard && i.state === '✕'), '不相关应触发硬性✕');
 
   // 3) 可对照 <2（type='all' 时只剩 1 条可对照项 + 1 条 '?' 待确认）→ pct 为 null
-  const one = M.items({ title: '儿童家族性噬血细胞综合征前瞻性随访登记研究', studyType: '观察性' }, { type: 'all' });
+  const one = M.items({ title: '角膜缘干细胞缺乏症患者前瞻性长程随访注册研究', studyType: '观察性' }, { type: 'all' });
   const oneScore = M.score(one);
   assert.equal(oneScore.pct, null);
   assert.equal(oneScore.tier, '暂不分层');
 });
 
 test('Workbench.trialMatch：total === manifest.recordCount 且带 honestyNote（未核实/需人工核对/快照会过期）', async () => {
-  const manifest = JSON.parse(readFileSync(join(ROOT, 'research/fhl/manifest.json'), 'utf8'));
+  const manifest = JSON.parse(readFileSync(join(ROOT, 'research/lscd/manifest.json'), 'utf8'));
   const { Workbench } = await import(join(ROOT, 'dsh/workbench.js'));
-  const root = mkdtempSync(join(tmpdir(), 'fhl-trials-'));
+  const root = mkdtempSync(join(tmpdir(), 'lscd-trials-'));
   try {
     const wb = new Workbench({ root });
     const res = wb.trialMatch('');

@@ -96,9 +96,9 @@ export class Workbench {
     const P = payload || {};
     const priv = isPrivate ? 1 : 0;
     let info;
-    if (kind === 'flare' || kind === 'pmt' || kind === 'fhl') {
+    if (kind === 'flare' || kind === 'pmt' || kind === 'lscd' || kind === 'fhl') {
       if (!P.start && !P.date) throw new Error('发作开始日期为必填项');
-      info = this.db.prepare('INSERT INTO fhl_events (profile_key, start_date, end_date, note, is_private, ver) VALUES (?,?,?,?,?,1)')
+      info = this.db.prepare('INSERT INTO lscd_events (profile_key, start_date, end_date, note, is_private, ver) VALUES (?,?,?,?,?,1)')
         .run(cleanKey, P.start || P.date, P.end ?? null, P.note || P.finding || '', priv);
     } else if (kind === 'lab') {
       if (!P.date || P.value == null) throw new Error('化验日期与结果为必填项');
@@ -308,7 +308,7 @@ export class Workbench {
     if (!this.db) return null;
     const subjects = this.db.prepare('SELECT COUNT(*) c FROM subjects').get().c;
     const labs = this.db.prepare('SELECT COUNT(*) c FROM lab_results').get().c;
-    const pmts = this.db.prepare('SELECT COUNT(*) c FROM fhl_events').get().c;
+    const pmts = this.db.prepare('SELECT COUNT(*) c FROM lscd_events').get().c;
     const metrics = this.db.prepare('SELECT COUNT(*) c FROM metric_defs').get().c;
     return { profiles: subjects, metrics, labs, pmts, hasDemo: subjects > 0 };
   }
@@ -348,14 +348,14 @@ export class Workbench {
 
   trialMatch(keyword) {
     const candidates = [
-      join(HERE, '..', 'research', 'fhl', 'fhl_trials_2026.sqlite'),
-      join(this.root, '..', 'research', 'fhl', 'fhl_trials_2026.sqlite'),
-      join(this.root, 'research', 'fhl', 'fhl_trials_2026.sqlite'),
+      join(HERE, '..', 'research', 'lscd', 'lscd_trials_2026.sqlite'),
+      join(this.root, '..', 'research', 'lscd', 'lscd_trials_2026.sqlite'),
+      join(this.root, 'research', 'lscd', 'lscd_trials_2026.sqlite'),
     ];
     let dbPath = null;
     for (const c of candidates) if (existsSync(c)) { dbPath = c; break; }
     if (!dbPath) {
-      return { available: false, reason: 'research/fhl 快照不可用（M4 快照未采集或未随包发出）', records: [] };
+      return { available: false, reason: 'research/lscd 快照不可用（M4 快照未采集或未随包发出）', records: [] };
     }
     const rdb = new DatabaseSync(dbPath, { readOnly: true });
     const kw = String(keyword || '').trim();

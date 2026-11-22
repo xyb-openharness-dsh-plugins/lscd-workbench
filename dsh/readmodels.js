@@ -5,7 +5,7 @@
  *   - 裸 SELECT 一律 ORDER BY rowid（家族契约）；lab_results 另按 measured_on 稳定读序；
  *   - 私密在 bootstrap 默认不过滤——返回全量、私密标记随行返回，页面按原型口径显示「私密」徽标；
  *     导出与 AI 两个出口走 bootstrapForExit，在读模型层剥掉 is_private=1 的行；
- *   - 派生值（高热/随访天数 / 距上次发热 / 近期化验天数）读时算（readDerivedStatus），不落库；
+ *   - 派生值（角膜缺损随访天数 / 距上次急性损伤 / 近期化验天数）读时算（readDerivedStatus），不落库；
  *   - id 还原：演示数据的字符串 id（如 a-p1）不落库（表主键自增），读时按 rowid 序确定性合成。
  */
 const asText = (v) => (v === null || v === undefined ? null : String(v));
@@ -15,7 +15,7 @@ function idPrefix(profileKey) {
 }
 
 function idPad(profileKey, table) {
-  return (profileKey === 'demo-b' && (table === 'labs' || table === 'pmts' || table === 'bleeds' || table === 'fhl')) ? 2 : 1;
+  return (profileKey === 'demo-b' && (table === 'labs' || table === 'lscd' || table === 'bleeds' || table === 'events')) ? 2 : 1;
 }
 
 function synthId(pre, kindChar, i, pad) {
@@ -44,8 +44,8 @@ export function readSubject(db, pr) {
   const key = pr.profile_key;
   const pre = idPrefix(key);
 
-  const fhlEvents = db.prepare('SELECT * FROM fhl_events WHERE profile_key = ? ORDER BY rowid').all(key).map((f, i) => ({
-    id: synthId(pre, 'p', i, idPad(key, 'pmts')),
+  const lscdEvents = db.prepare('SELECT * FROM lscd_events WHERE profile_key = ? ORDER BY rowid').all(key).map((f, i) => ({
+    id: synthId(pre, 'p', i, idPad(key, 'lscd')),
     start: f.start_date,
     end: f.end_date ?? null,
     date: f.start_date,
@@ -146,10 +146,9 @@ export function readSubject(db, pr) {
     tag: pr.meta || '',
     isDemo: !!pr.is_demo,
     profile,
-    fhlEvents,
-    pmtEvents: fhlEvents,
-    pmts: fhlEvents,
-    bleeds: fhlEvents, /* 兼容通用检查与原型 */
+    lscdEvents,
+    events: lscdEvents,
+    bleeds: lscdEvents, /* 兼容通用检查与原型 */
     labs,
     treatments,
     meds,
@@ -162,10 +161,10 @@ export function readSubject(db, pr) {
 }
 
 /**
- * 派生状态（读时算，不落库）：未发作第 N 天 / 距上次发热 / 近 90 天就诊与排查次数。
+ * 派生状态（读时算，不落库）：稳定随访 / 缺损持续中 / 近 90 天就诊与排查次数。
  */
 export function readDerivedStatus(db, profileKey, today) {
-  const all = db.prepare('SELECT * FROM fhl_events WHERE profile_key = ? ORDER BY rowid').all(profileKey);
+  const all = db.prepare('SELECT * FROM lscd_events WHERE profile_key = ? ORDER BY rowid').all(profileKey);
   const shared = all.filter((f) => !f.is_private);
   const dayBetween = (a, b) => (a && b ? Math.round((new Date(b) - new Date(a)) / 86400000) : null);
   const cutoff = (() => {
@@ -174,7 +173,7 @@ export function readDerivedStatus(db, profileKey, today) {
   const out = {};
   const act = shared.find((f) => f.end_date == null);
   if (act) {
-    out.mode = '排查进行中';
+    out.mode = '缺损随访中';
     out.dayN = dayBetween(act.start_date, today) + 1;
     const lastEnd = shared.filter((f) => f.end_date != null && f.end_date < act.start_date).map((f) => f.end_date).sort().pop();
     out.sinceLast = lastEnd ? dayBetween(lastEnd, act.start_date) : null;
@@ -193,9 +192,8 @@ export function readDerivedStatus(db, profileKey, today) {
 function stripPrivate(data) {
   const clone = JSON.parse(JSON.stringify(data));
   for (const p of clone.profiles || []) {
-    p.fhlEvents = (p.fhlEvents || []).filter((x) => !x.private);
-    p.pmtEvents = (p.pmtEvents || []).filter((x) => !x.private);
-    p.pmts = (p.pmts || []).filter((x) => !x.private);
+    p.lscdEvents = (p.lscdEvents || []).filter((x) => !x.private);
+    p.events = (p.events || []).filter((x) => !x.private);
     if (p.bleeds) p.bleeds = (p.bleeds || []).filter((x) => !x.private);
     p.labs = (p.labs || []).filter((x) => !x.private);
     p.treatments = (p.treatments || []).filter((x) => !x.private);

@@ -42,7 +42,7 @@ test('派生值读时算：稳定随访 / 距上次排查 / 近 90 天次数（�
 
 test('派生值：私密排查不进聚合（共享口径）', async () => {
   const { db, rm } = await seeded();
-  const shared = db.prepare("SELECT COUNT(*) c FROM fhl_events WHERE profile_key='demo-b' AND is_private=0").get().c;
+  const shared = db.prepare("SELECT COUNT(*) c FROM lscd_events WHERE profile_key='demo-b' AND is_private=0").get().c;
   const st = rm.readDerivedStatus(db, 'demo-b', '2026-11-22');
   assert.equal(shared, 4);
   assert.equal(st.nearCount, 0);
@@ -50,9 +50,9 @@ test('派生值：私密排查不进聚合（共享口径）', async () => {
 
 test('派生值：排查进行中形态（插入一条 end 为 NULL 的共享排查记录）', async () => {
   const { db, rm } = await seeded();
-  db.prepare("INSERT INTO fhl_events (profile_key, start_date, end_date, note, is_private, ver) VALUES ('demo-a', '2026-11-10', NULL, '测试发热排查中', 0, 1)").run();
+  db.prepare("INSERT INTO lscd_events (profile_key, start_date, end_date, note, is_private, ver) VALUES ('demo-a', '2026-11-10', NULL, '测试眼表排查中', 0, 1)").run();
   const st = rm.readDerivedStatus(db, 'demo-a', '2026-11-22');
-  assert.equal(st.mode, '排查进行中');
+  assert.equal(st.mode, '缺损随访中');
   assert.equal(st.dayN, 13); /* 2026-11-10 起第 13 天 */
 });
 
@@ -81,18 +81,18 @@ test('读序稳定：两次 readBootstrap 输出逐字节一致（ORDER BY rowid
   const a = JSON.stringify(rm.readBootstrap(db));
   const b = JSON.stringify(rm.readBootstrap(db));
   assert.equal(a, b);
-  db.prepare("INSERT INTO lab_results (profile_key, metric_key, measured_on, value, unit, method, org, is_private, ver) VALUES ('demo-a', 'sf', '2026-11-12', 12500, 'ng/mL', '化学发光法', '示例市第一医院', 0, 1)").run();
+  db.prepare("INSERT INTO lab_results (profile_key, metric_key, measured_on, value, unit, method, org, is_private, ver) VALUES ('demo-a', 'fls', '2026-11-12', 4, '分', '角膜荧光素染色', '示例市第一医院', 0, 1)").run();
   const again = rm.readBootstrap(db);
   const labs = again.profiles.find((p) => p.id === 'demo-a').labs;
   assert.equal(labs[labs.length - 1].date, '2026-11-12');
 });
 
-test('section_titles / metric_defs 读出（FHL 四组 8 项指标）', async () => {
+test('section_titles / metric_defs 读出（LSCD 四组 8 项指标）', async () => {
   const { db, rm } = await seeded();
   db.prepare("INSERT INTO section_titles (profile_key, key, title, ord) VALUES ('demo-a', 'labs', '化验与趋势', 0)").run();
   const titles = rm.readSectionTitles(db, 'demo-a');
   assert.equal(titles.length, 1);
   assert.equal(titles[0].title, '化验与趋势');
   const defs = rm.readMetricDefs(db);
-  assert.deepEqual(defs.map((m) => m.title), ['SF', 'sCD25', 'IL-6', 'PLT', 'Hb', 'ANC', 'Fib', 'TG']);
+  assert.deepEqual(defs.map((m) => m.title), ['FLS', 'PED_SIZE', 'CJ_STAGE', 'NV_SECTOR', 'BCVA', 'IOP', 'BUT', 'IVCM_STEM']);
 });

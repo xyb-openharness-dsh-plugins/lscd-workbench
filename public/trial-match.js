@@ -1,4 +1,4 @@
-/* 35 号 · 试验匹配纯函数（FHL 原型态 · 展示层计算；可被 node 测试以 new Function 方式断言）
+/* 35 号 · 试验匹配纯函数（LSCD 原型态 · 展示层计算；可被 node 测试以 new Function 方式断言）
  * 红线（E7）：
  *   ① 判据只来自样例池真实存在的字段（title/studyType）；未结构化 → '?' 不进已对照分母
  *   ② 药物靶点不进分母（本样例池没有靶点字段，函数签名也不收靶点）
@@ -10,7 +10,7 @@
 ;(function (global) {
   'use strict'
 
-  var RELEVANT = /hemophagocytic|hlh|fhl|噬血细胞|淋巴组织细胞增生|细胞因子风暴|emapalumab|依帕伐单抗|ruxolitinib|芦可替尼/i
+  var RELEVANT = /limbal|corneal\s+epithel|lscd|clet|slet|holoclar|角膜缘|干细胞缺乏|干细胞缺陷|角膜上皮|角膜结膜化/i
 
   function items(facts, prefs) {
     var out = []
@@ -20,10 +20,10 @@
     /* ① 疾病相关性（硬性）——来自样例池真实字段 title */
     out.push({
       state: RELEVANT.test(title) ? '✓' : '✕',
-      label: '与本台疾病相关（家族性噬血细胞综合征／FHL／HLH／细胞因子风暴）',
+      label: '与本台疾病相关（角膜缘干细胞缺乏症／LSCD／角膜缘干细胞移植／眼表上皮重建）',
       hard: true,
       got: '题目「' + (title.length > 40 ? title.slice(0, 40) + '…' : title) + '」（样例池字段 title）',
-      req: '登记题目或研究对象与家族性噬血细胞淋巴组织细胞增生症相关'
+      req: '登记题目或研究对象与角膜缘干细胞缺乏症相关'
     })
     /* ② 研究类型 vs 用户偏好——偏好=all 时不产出该条（不进分母） */
     if (pref !== 'all') {
@@ -78,5 +78,7 @@
     return '暂不分层'
   }
 
-  global.FHLTrialMatch = { items: items, score: score, tier: tierOf, tierLabel: tierLabel, RELEVANT: RELEVANT }
+  var Matcher = { items: items, score: score, tier: tierOf, tierLabel: tierLabel, RELEVANT: RELEVANT }
+  global.LSCDTrialMatch = Matcher
+  global.FHLTrialMatch = Matcher
 })(typeof window !== 'undefined' ? window : globalThis)

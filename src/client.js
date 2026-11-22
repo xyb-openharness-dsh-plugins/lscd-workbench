@@ -17,9 +17,9 @@
  * 本仓策略不变：草稿只填入、**不自动发送**（页面里的 agent-draft 契约同样只填不发）。
  */
 
-export const UI_ENTRY = '/fhl/'
-export const HEALTH_URL = '/api/fhl/api/health'
-export const DATA_ROOT_URL = '/api/fhl/api/root'
+export const UI_ENTRY = '/lscd/'
+export const HEALTH_URL = '/api/lscd/api/health'
+export const DATA_ROOT_URL = '/api/lscd/api/root'
 
 /* 资料目录口径（与服务端 checkDataDir 一致；服务端会再判一遍） */
 const HOME_EXACT = /^(\/Users\/[^/]+|\/home\/[^/]+|\/root|[A-Za-z]:\\Users\\[^\\]+)$/i
@@ -27,17 +27,17 @@ const FORBIDDEN_DIR = /((Desktop|桌面)$|(Downloads?|下载(夹)?)$|^(\/tmp|\/p
 const isForbiddenDir = (dir) => HOME_EXACT.test(dir) || FORBIDDEN_DIR.test(dir)
 
 export const META = {
-  title: '小噬宝 PhagoPal · 家族性噬血细胞综合征工作台',
-  panelTitle: '小噬宝 PhagoPal · 家族性噬血细胞综合征工作台',
-  icon: '🩸',
-  repository: 'https://github.com/xyb-openharness-dsh-plugins/fhl-workbench',
-  description: '家族性噬血细胞淋巴组织细胞增生症（FHL）与噬血细胞综合征（HLH）患者与照护者的本机优先工作台：铁蛋白与细胞因子风暴动态预警（SF/sCD25/IL-6）、血常规多系减少与凝血功能监测（Hb/PLT/ANC/Fib）、高热体温峰值与骨髓穿刺噬血现象记录、化疗诱导/免疫抑制与异基因造血干细胞移植（allo-HSCT）全流程复诊清单',
-  audience: '家族性噬血细胞淋巴组织细胞增生症（FHL）与噬血细胞综合征（HLH）患者与授权照护者',
+  title: '小膜宝 LimbalPal · 角膜缘干细胞缺乏症工作台',
+  panelTitle: '小膜宝 LimbalPal · 角膜缘干细胞缺乏症工作台',
+  icon: '膜',
+  repository: 'https://github.com/xyb-openharness-dsh-plugins/lscd-workbench',
+  description: '角膜缘干细胞缺乏症（LSCD · 小膜宝 LimbalPal）患者与照护者的本机优先工作台：角膜荧光素染色与上皮缺损面积动态追踪（FLS/PED_SIZE）、裂隙灯结膜化分级与角膜新生血管侵入监测（CJ_STAGE/NV_SECTOR）、最佳矫正视力与眼压基准记录（BCVA/IOP）、泪膜破裂时间与共聚焦显微镜基底上皮表型观察（BUT/IVCM_STEM）、单纯角膜缘上皮移植（SLET）/培养角膜缘上皮移植（CLET）与羊膜移植（AMT）围术期全流程复诊清单',
+  audience: '角膜缘干细胞缺乏症（LSCD）患者与授权照护者',
   requirements: '本机数据整理；不做诊断、不给处置建议，判断由用户与其主治医生做出。',
-  author: '小噬宝社区贡献者',
+  author: '小膜宝社区贡献者',
 }
 
-export const CLIENT_NAME = 'fhl-workbench'
+export const CLIENT_NAME = 'lscd-workbench'
 export const INJECT = ['desktopWorkbenches', 'sessions']
 
 /* 等待 iframe 首次 load 的宽限：宿主刚重启时插件可能还没就绪，过早报错会吓人 */
@@ -54,8 +54,8 @@ const AGENT_MAX = Number(AGENT.max)
 const AGENT_STEP = Number(AGENT.step || 0.02)
 const NARROW_BELOW = 760
 const DRAWER_MAX = 520
-const WIDTH_KEY = 'fhl.agent-pane.v1'
-const DRAFT_KEY = 'fhl.agent-drafts.v1'
+const WIDTH_KEY = 'lscd.agent-pane.v1'
+const DRAFT_KEY = 'lscd.agent-drafts.v1'
 
 const clampWidth = (value) => {
   const n = Number(value)
@@ -390,12 +390,12 @@ export function buildPanel(React, layout, host) {
         if (!data || typeof data !== 'object') return
         if (!frameRef.current || event.source !== frameRef.current.contentWindow) return
         if (event.origin !== window.location.origin) return
-        if ((data.type === 'fhl:open-external' || data.type === 'tio:open-external') && typeof data.url === 'string' && /^https:\/\//.test(data.url)) {
+        if ((data.type === 'lscd:open-external' || data.type === 'fhl:open-external' || data.type === 'tio:open-external') && typeof data.url === 'string' && /^https:\/\//.test(data.url)) {
           try { window.open(data.url, '_blank', 'noopener,noreferrer') } catch {}
           return
         }
-        if (data.type === 'fhl:agent-open' || data.type === 'agent-open') { void openAgent(); return }
-        if (data.type !== 'fhl:agent-draft' && data.type !== 'agent-draft') return
+        if (data.type === 'lscd:agent-open' || data.type === 'fhl:agent-open' || data.type === 'agent-open') { void openAgent(); return }
+        if (data.type !== 'lscd:agent-draft' && data.type !== 'fhl:agent-draft' && data.type !== 'agent-draft') return
         const prompt = typeof data.prompt === 'string' ? data.prompt.trim() : ''
         if (prompt) void deliverRef.current?.(prompt.slice(0, 8000))
       }

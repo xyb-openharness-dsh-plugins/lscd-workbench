@@ -20,7 +20,7 @@ export const MINERU_TOKEN_URL = 'https://mineru.net/apiManage/token';
 /** 18 号：Token 只进本地密钥文件，默认落用户目录（绝对路径）；.secrets 相对写法只作展示别名。 */
 export const SECRETS_FILE = '.secrets/mineru-token';
 export function defaultTokenFile() {
-  return join(homedir(), '.fhl-workbench', 'mineru-token');
+  return join(homedir(), '.lscd-workbench', 'mineru-token');
 }
 
 /** Token 解析：文件（.secrets/mineru-token）优先，环境变量 MINERU_TOKEN 兜底；两者都没有 → null（不猜）。 */
